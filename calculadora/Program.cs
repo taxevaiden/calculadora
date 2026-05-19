@@ -49,7 +49,7 @@ namespace calculadora
         {
             Vector2 center = new Vector2(X + Width / 2, Y + Height / 2);
             PrevState = State;
-            if (mouseX >= uiX - (uiX - center.X) * uiScale * 2 && mouseX <= uiX + Width + Width * uiScale * 2 &&
+            if (mouseX >= uiX + (uiX - center.X) * uiScale * 2 && mouseX <= uiX + Width + Width * uiScale * 2 &&
                 mouseY >= uiY + (uiY - center.Y) * uiScale * 2 && mouseY <= uiY + Height + Height * uiScale * 2)
             {
                 State = isMousePressed ? ButtonState.Pressed : ButtonState.Hovered;
@@ -60,14 +60,14 @@ namespace calculadora
                         {
                             uiX += (X + (mouseX - (X + Width / 2)) * 0.125f - uiX) * SecondsToDelta(AnimationSpeed, GetFrameTime());
                             uiY += (Y + (mouseY - (Y + Height / 2)) * 0.125f - uiY) * SecondsToDelta(AnimationSpeed, GetFrameTime());
-                            uiScale += (-0.04f - uiScale) * SecondsToDelta(AnimationSpeed, GetFrameTime());
+                            uiScale += (-0.06f - uiScale) * SecondsToDelta(AnimationSpeed * 2, GetFrameTime());
                             break;
                         }
                     case ButtonState.Hovered:
                         {
                             uiX += (X + (mouseX - (X + Width / 2)) * 0.125f - uiX) * SecondsToDelta(AnimationSpeed, GetFrameTime());
                             uiY += (Y + (mouseY - (Y + Height / 2)) * 0.125f - uiY) * SecondsToDelta(AnimationSpeed, GetFrameTime());
-                            uiScale += (0.02f - uiScale) * SecondsToDelta(AnimationSpeed, GetFrameTime());
+                            uiScale += (0.04f - uiScale) * SecondsToDelta(AnimationSpeed, GetFrameTime());
                             break;
                         }
                 }
@@ -131,17 +131,36 @@ namespace calculadora
         static void Main(string[] args)
         {
             InitWindow(800, 600, "Calculadora");
-            Button[] buttons = new Button[10];
+            List<Button> buttons = new List<Button>();
 
-            for (int i = 0; i < buttons.Length; i++)
+            string[,] layout =
             {
-                if (i < buttons.Length - buttons.Length % 3)
+                { "7", "8", "9", "/" },
+                { "4", "5", "6", "*" },
+                { "1", "2", "3", "-" },
+                { "0", ".", "=", "+" }
+            };
+
+            int startX = 50;
+            int startY = 100;
+
+            int buttonWidth = 64;
+            int buttonHeight = 64;
+            int spacing = 75;
+
+            for (int row = 0; row < layout.GetLength(0); row++)
+            {
+                for (int col = 0; col < layout.GetLength(1); col++)
                 {
-                    buttons[i] = new Button(((i + 1) % 10).ToString(), 50 + (i % 3) * 75, 100 + (i / 3) * 75, 64, 64);
-                }
-                else
-                {
-                    buttons[i] = new Button(((i + 1) % 10).ToString(), 50 + (i % 3) * 75, 100 + (i / 3) * 75, 435 / (buttons.Length % 3 + 1), 64);
+                    string text = layout[row, col];
+
+                    buttons.Add(new Button(
+                        text,
+                        startX + col * spacing,
+                        startY + row * spacing,
+                        buttonWidth,
+                        buttonHeight
+                    ));
                 }
             }
 
@@ -157,7 +176,7 @@ namespace calculadora
                 int mouseX = GetMouseX();
                 int mouseY = GetMouseY();
                 bool mouseDown = IsMouseButtonDown(MouseButton.Left);
-                for (int i = 0; i < buttons.Length; i++)
+                for (int i = 0; i < buttons.Count; i++)
                 {
                     if (buttons[i].Update(mouseX, mouseY, mouseDown))
                     {
@@ -176,14 +195,14 @@ namespace calculadora
                 BeginShaderMode(diffuse);
 
 
-                for (int i = 0; i < buttons.Length; i++)
+                for (int i = 0; i < buttons.Count; i++)
                 {
                     buttons[i].DrawFirst();
                 }
 
                 EndShaderMode();
 
-                for (int i = 0; i < buttons.Length; i++)
+                for (int i = 0; i < buttons.Count; i++)
                 {
                     buttons[i].DrawSecond();
                 }
@@ -195,7 +214,7 @@ namespace calculadora
 
                 BeginShaderMode(normal);
 
-                for (int i = 0; i < buttons.Length; i++)
+                for (int i = 0; i < buttons.Count; i++)
                 {
                     buttons[i].DrawFirst();
                 }
@@ -238,7 +257,7 @@ namespace calculadora
             UnloadRenderTexture(diffuseBuffer);
             UnloadRenderTexture(normalBuffer);
 
-            for (int i = 0; i < buttons.Length; i++)
+            for (int i = 0; i < buttons.Count; i++)
             {
                 buttons[i].Dispose();
             }

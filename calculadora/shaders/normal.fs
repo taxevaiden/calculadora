@@ -13,13 +13,17 @@ out vec4 finalColor;
 
 vec3 squircleNormal(vec2 p, float n)
 {
-    vec3 g;
+    vec2 g;
 
-    g.x = sign(p.x) * pow(abs(p.x), n-1.0);
-    g.y = sign(p.y) * pow(abs(p.y), n-1.0);
-    g.z = 1.0 - pow(abs(p.x), n-1.0) - pow(abs(p.y), n-1.0);
+    g.x = sign(p.x) * pow(abs(p.x), n - 1.0);
+    g.y = sign(p.y) * pow(abs(p.y), n - 1.0);
 
-    return normalize(g);
+    float len2 = dot(g, g);
+
+    // Higher in center, lower near edges
+    float z = sqrt(max(0.0, 1.0 - len2));
+
+    return normalize(vec3(g, z));
 }
 
 void main()

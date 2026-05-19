@@ -18,13 +18,11 @@ void main()
     vec3 normal = texture(texture1, fragTexCoord).xyz;
     normal = normalize(normal * 2.0 - 1.0);
 
-    vec3 lightDir = normalize(vec3(lightPos.x - fragTexCoord.x, -(lightPos.y - fragTexCoord.y), 0.25));
+    vec3 lightDir = normalize(vec3(lightPos.x - fragTexCoord.x, -(lightPos.y - fragTexCoord.y), 0.06125));
 
     float diff = max(dot(normal, lightDir), 0.0);
 
-    float ambient = 0.75;
-
-    float lighting = ambient + diff * 0.25;
+    float lighting = 0.95 + diff * 0.05;
 
     finalColor = vec4(diffuse.rgb * lighting, diffuse.a);
 }
