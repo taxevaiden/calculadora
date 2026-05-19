@@ -23,7 +23,7 @@ namespace calculadora
 
         private float SecondsToDelta(float seconds, float deltaTime)
         {
-            return deltaTime / seconds;
+            return MathF.Min(MathF.Max(deltaTime / seconds, 0.0f), 1.0f);
         }
 
         public Button(string text, int x, int y, int width, int height)
@@ -86,13 +86,6 @@ namespace calculadora
 
         public void DrawFirst()
         {
-            Color buttonColor = State switch
-            {
-                ButtonState.Normal => Color.LightGray,
-                ButtonState.Hovered => Color.Gray,
-                ButtonState.Pressed => Color.DarkGray,
-                _ => Color.LightGray
-            };
 
             Vector2 pos =
                 new Vector2(uiX, uiY) +
@@ -103,7 +96,7 @@ namespace calculadora
                 new Vector2(Width, Height) +
                 new Vector2(Width, Height) * uiScale * 2;
 
-            
+
 
             DrawTexturePro(
                 Texture,
@@ -111,7 +104,7 @@ namespace calculadora
                 new Rectangle(pos.X, pos.Y, size.X, size.Y), // destination
                 Vector2.Zero,
                 0f,
-                buttonColor
+                Color.Orange
             );
         }
 
@@ -119,6 +112,11 @@ namespace calculadora
         {
             Vector2 center = new Vector2(uiX + Width / 2, uiY + Height / 2);
             DrawText(Text, (int)center.X - 8, (int)center.Y - 16, 32, Color.White);
+        }
+
+        public void Dispose()
+        {
+            UnloadTexture(Texture);
         }
     }
 
@@ -137,10 +135,22 @@ namespace calculadora
 
             for (int i = 0; i < buttons.Length; i++)
             {
-                buttons[i] = new Button(((i + 1) % 10).ToString(), 50 + (i % 3) * 75, 100 + (i / 3) * 75, 64, 64);
+                if (i < buttons.Length - buttons.Length % 3)
+                {
+                    buttons[i] = new Button(((i + 1) % 10).ToString(), 50 + (i % 3) * 75, 100 + (i / 3) * 75, 64, 64);
+                }
+                else
+                {
+                    buttons[i] = new Button(((i + 1) % 10).ToString(), 50 + (i % 3) * 75, 100 + (i / 3) * 75, 435 / (buttons.Length % 3 + 1), 64);
+                }
             }
 
-            Shader shader = LoadShader(null, "shaders/squircle.fs");
+            Shader diffuse = LoadShader(null, "shaders/diffuse.fs");
+            Shader normal = LoadShader(null, "shaders/normal.fs");
+            Shader post = LoadShader(null, "shaders/post.fs");
+
+            RenderTexture2D diffuseBuffer = LoadRenderTexture(800, 600);
+            RenderTexture2D normalBuffer = LoadRenderTexture(800, 600);
 
             while (!WindowShouldClose())
             {
@@ -160,7 +170,11 @@ namespace calculadora
 
                 DrawText("Calculadora", 350, 20, 20, Color.Black);
 
-                BeginShaderMode(shader);
+                BeginTextureMode(diffuseBuffer);
+                ClearBackground(Color.Blank);
+
+                BeginShaderMode(diffuse);
+
 
                 for (int i = 0; i < buttons.Length; i++)
                 {
@@ -173,11 +187,63 @@ namespace calculadora
                 {
                     buttons[i].DrawSecond();
                 }
+                EndTextureMode();
+
+                BeginTextureMode(normalBuffer);
+
+                ClearBackground(Color.Black);
+
+                BeginShaderMode(normal);
+
+                for (int i = 0; i < buttons.Length; i++)
+                {
+                    buttons[i].DrawFirst();
+                }
+
+                EndShaderMode();
+
+                EndTextureMode();
+
+                int diffuseLoc = GetShaderLocation(post, "texture0");
+                int normalLoc = GetShaderLocation(post, "texture1");
+                int lightPosLoc = GetShaderLocation(post, "lightPos");
+
+                BeginShaderMode(post);
+
+                SetShaderValueTexture(post, diffuseLoc, diffuseBuffer.Texture);
+                SetShaderValueTexture(post, normalLoc, normalBuffer.Texture);
+                SetShaderValue(post, lightPosLoc, new Vector2(GetMouseX(), diffuseBuffer.Texture.Height - GetMouseY()) / new Vector2(diffuseBuffer.Texture.Width, diffuseBuffer.Texture.Height), ShaderUniformDataType.Vec2);
+
+                DrawTextureRec(
+                    diffuseBuffer.Texture,
+                    new Rectangle(
+                        0,
+                        0,
+                        diffuseBuffer.Texture.Width,
+                        -diffuseBuffer.Texture.Height
+                    ),
+                    Vector2.Zero,
+                    Color.White
+                );
+
+                EndShaderMode();
+
                 EndDrawing();
+            }
+
+            UnloadShader(diffuse);
+            UnloadShader(normal);
+            UnloadShader(post);
+
+            UnloadRenderTexture(diffuseBuffer);
+            UnloadRenderTexture(normalBuffer);
+
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                buttons[i].Dispose();
             }
 
             CloseWindow();
         }
     }
 }
-
