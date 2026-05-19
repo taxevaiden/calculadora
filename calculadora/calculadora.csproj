@@ -10,7 +10,7 @@
   <ItemGroup>
     <PackageReference Include="Raylib-cs" Version="7.0.2" />
 
-    <Content Include="shaders\*.*">
+    <Content Include="assets\**\*.*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
