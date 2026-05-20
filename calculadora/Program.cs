@@ -11,7 +11,7 @@ namespace calculadora
     {
         static void Main(string[] args)
         {
-            App app = new App(800, 600);
+            App app = new App(350, 500);
             app.Loop();
             app.Dispose();
         }

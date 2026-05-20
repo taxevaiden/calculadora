@@ -20,10 +20,9 @@ public class Button
         public float uiY;
         public const float AnimationSpeed = 0.1f;
 
-        private float SecondsToDelta(float seconds, float deltaTime)
-        {
-            return MathF.Min(MathF.Max(deltaTime / seconds, 0.0f), 1.0f);
-        }
+        public Vector2 Center => new Vector2(uiX + Width / 2, uiY + Height / 2);
+
+        
 
         public Button(string text, int x, int y, int width, int height)
         {
@@ -40,10 +39,9 @@ public class Button
 
         public bool Update(int mouseX, int mouseY, bool isMousePressed)
         {
-            Vector2 center = new Vector2(X + Width / 2, Y + Height / 2);
             PrevState = State;
-            if (mouseX >= uiX + (uiX - center.X) * uiScale * 2 && mouseX <= uiX + Width + Width * uiScale * 2 &&
-                mouseY >= uiY + (uiY - center.Y) * uiScale * 2 && mouseY <= uiY + Height + Height * uiScale * 2)
+            if (mouseX >= uiX + (uiX - Center.X) * uiScale * 2 && mouseX <= uiX + Width + Width * uiScale * 2 &&
+                mouseY >= uiY + (uiY - Center.Y) * uiScale * 2 && mouseY <= uiY + Height + Height * uiScale * 2)
             {
                 State = isMousePressed ? ButtonState.Pressed : ButtonState.Hovered;
 
@@ -51,16 +49,16 @@ public class Button
                 {
                     case ButtonState.Pressed:
                         {
-                            uiX += (X + (mouseX - (X + Width / 2)) * 0.125f - uiX) * SecondsToDelta(AnimationSpeed, GetFrameTime());
-                            uiY += (Y + (mouseY - (Y + Height / 2)) * 0.125f - uiY) * SecondsToDelta(AnimationSpeed, GetFrameTime());
-                            uiScale += (-0.06f - uiScale) * SecondsToDelta(AnimationSpeed * 2, GetFrameTime());
+                            uiX += (X + (mouseX - (X + Width / 2)) * 0.125f - uiX) * Timing.SecondsToDelta(AnimationSpeed, GetFrameTime());
+                            uiY += (Y + (mouseY - (Y + Height / 2)) * 0.125f - uiY) * Timing.SecondsToDelta(AnimationSpeed, GetFrameTime());
+                            uiScale += (-0.06f - uiScale) * Timing.SecondsToDelta(AnimationSpeed * 2, GetFrameTime());
                             break;
                         }
                     case ButtonState.Hovered:
                         {
-                            uiX += (X + (mouseX - (X + Width / 2)) * 0.125f - uiX) * SecondsToDelta(AnimationSpeed, GetFrameTime());
-                            uiY += (Y + (mouseY - (Y + Height / 2)) * 0.125f - uiY) * SecondsToDelta(AnimationSpeed, GetFrameTime());
-                            uiScale += (0.04f - uiScale) * SecondsToDelta(AnimationSpeed, GetFrameTime());
+                            uiX += (X + (mouseX - (X + Width / 2)) * 0.125f - uiX) * Timing.SecondsToDelta(AnimationSpeed, GetFrameTime());
+                            uiY += (Y + (mouseY - (Y + Height / 2)) * 0.125f - uiY) * Timing.SecondsToDelta(AnimationSpeed, GetFrameTime());
+                            uiScale += (0.04f - uiScale) * Timing.SecondsToDelta(AnimationSpeed, GetFrameTime());
                             break;
                         }
                 }
@@ -70,9 +68,9 @@ public class Button
             else
             {
                 State = ButtonState.Normal;
-                uiX += (X - uiX) * SecondsToDelta(AnimationSpeed, GetFrameTime());
-                uiY += (Y - uiY) * SecondsToDelta(AnimationSpeed, GetFrameTime());
-                uiScale += (0.0f - uiScale) * SecondsToDelta(AnimationSpeed, GetFrameTime());
+                uiX += (X - uiX) * Timing.SecondsToDelta(AnimationSpeed, GetFrameTime());
+                uiY += (Y - uiY) * Timing.SecondsToDelta(AnimationSpeed, GetFrameTime());
+                uiScale += (0.0f - uiScale) * Timing.SecondsToDelta(AnimationSpeed, GetFrameTime());
                 return false;
             }
         }
@@ -93,18 +91,13 @@ public class Button
 
         public void DrawSecond(Font font)
         {
-            Vector2 center = new Vector2(X + Width / 2f, Y + Height / 2f);
-
             Vector2 textSize = MeasureTextEx(font, Text, 32, 0);
 
             Vector2 pos = new Vector2(
-                center.X - textSize.X / 2f,
-                center.Y - textSize.Y / 2f
+                Center.X - textSize.X / 2f,
+                Center.Y - textSize.Y / 2f
             );
-
-            pos.X = MathF.Floor(pos.X);
-            pos.Y = MathF.Floor(pos.Y);
-
+            
             DrawTextEx(font, Text, pos, 32, 0, Color.White);
         }
     }

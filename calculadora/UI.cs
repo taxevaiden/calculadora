@@ -1,6 +1,7 @@
 using System.Data;
 using System.Linq.Expressions;
 using System.Numerics;
+using calculadora.Solver;
 using Raylib_cs;
 using static Raylib_cs.Raylib;
 
@@ -18,14 +19,15 @@ namespace calculadora.UI
 
         public static readonly string[,] ButtonLabels = new string[,]
         {
-            { "X", "C", "%", "/" },
-            { "7", "8", "9", "*" },
-            { "4", "5", "6", "-" },
-             { "1", "2", "3", "+" },
-             { "+/-", "0", ".", "=" }
+            { "X", "C", "(", ")" },
+            { "7", "8", "9", "/" },
+            { "4", "5", "6", "*" },
+             { "1", "2", "3", "-" },
+             { "0", ".", "=", "+" }
          };
 
         public List<Button> Buttons { get; private set; }
+        public Input CalculatorInput { get; private set; }
 
         public Font Font { get; private set; }
         public Texture2D DefaultTexture { get; private set; } // White 1x1 texture, used for drawing ui elements (for some reason DrawRectangle() doesn't do UVs properly idk why)
@@ -41,6 +43,10 @@ namespace calculadora.UI
         private string CurrentInput = "";
         public App(int windowWidth, int windowHeight)
         {
+            CalculatorInput = new Input(StartX, StartY, CalcLabelWidth, ButtonHeight)
+            {
+                DisplayDir = InputDisplayDir.Right
+            };
             Buttons = new List<Button>();
 
             for (int row = 0; row < ButtonLabels.GetLength(0); row++)
@@ -59,7 +65,7 @@ namespace calculadora.UI
             }
 
             SetConfigFlags(ConfigFlags.Msaa4xHint);
-            InitWindow(800, 600, "Calculadora");
+            InitWindow(windowWidth, windowHeight, "Calculadora");
 
             Font = LoadFont("assets/fonts/inter.ttf");
             SetTextureFilter(Font.Texture, TextureFilter.Trilinear);
@@ -82,9 +88,7 @@ namespace calculadora.UI
 
         public void DrawCalculatorText()
         {
-            Vector2 textSize = MeasureTextEx(Font, CurrentInput, 32, 0);
-            DrawTextPro(Font, CurrentInput, new Vector2(StartX + CalcLabelWidth - 24 - textSize.X, 48), Vector2.Zero, 0, 32, 0, Color.White);
-
+            CalculatorInput.DrawSecond(Font);
 
             for (int i = 0; i < Buttons.Count; i++)
             {
@@ -94,7 +98,7 @@ namespace calculadora.UI
 
         public void DrawCalculator(Shader shader)
         {
-            Shapes.Rectangle.DrawRect(new Vector2(StartX, StartY), new Vector2(CalcLabelWidth, ButtonHeight), new Color(255, 255, 255, 50), DefaultTexture, shader);
+            CalculatorInput.DrawFirst(new Color(255, 255, 255, 50), DefaultTexture, shader);
 
             for (int i = 0; i < Buttons.Count; i++)
             {
@@ -103,7 +107,7 @@ namespace calculadora.UI
                 {
                     Buttons[i].DrawFirst(new Color(252, 140, 3), DefaultTexture, shader);
                 }
-                else if (Buttons[i].Text == "C" || Buttons[i].Text == "X" || Buttons[i].Text == "%")
+                else if (Buttons[i].Text == "C" || Buttons[i].Text == "X" || Buttons[i].Text == "%" || Buttons[i].Text == "(" || Buttons[i].Text == ")")
                 {
                     Buttons[i].DrawFirst(new Color(255, 255, 255, 100), DefaultTexture, shader);
                 }
@@ -115,6 +119,86 @@ namespace calculadora.UI
 
 
         }
+        private void Backspace()
+        {
+            if (CurrentInput.Length > 0)
+            {
+                CurrentInput =
+                    CurrentInput.Substring(0, CurrentInput.Length - 1);
+            }
+        }
+
+        private void EvaluateInput()
+        {
+            try
+            {
+                Lexer lexer = new Lexer(CurrentInput);
+
+                List<Token> tokens = lexer.Tokenize();
+
+                Expr expr = new Parser(tokens).Parse();
+
+                double result = ExprSolver.Eval(expr);
+
+                CurrentInput = result.ToString();
+            }
+            catch (Exception ex)
+            {
+                CurrentInput = "Error";
+                Console.WriteLine(ex);
+            }
+        }
+
+        private bool IsOperator(char c)
+        {
+            return c == '+' ||
+                   c == '-' ||
+                   c == '*' ||
+                   c == '/';
+        }
+
+        private void AppendText(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return;
+
+            char newChar = text[0];
+
+            if (CurrentInput.Length > 0)
+            {
+                char lastChar = CurrentInput[^1];
+
+                if (IsOperator(lastChar) &&
+                    IsOperator(newChar))
+                {
+                    return;
+                }
+            }
+
+            CurrentInput += text;
+        }
+
+        private void HandleButton(string text)
+        {
+            switch (text)
+            {
+                case "X":
+                    Backspace();
+                    break;
+
+                case "C":
+                    CurrentInput = "";
+                    break;
+
+                case "=":
+                    EvaluateInput();
+                    break;
+
+                default:
+                    AppendText(text);
+                    break;
+            }
+        }
 
         public void Loop()
         {
@@ -123,27 +207,14 @@ namespace calculadora.UI
                 int mouseX = GetMouseX();
                 int mouseY = GetMouseY();
                 bool mouseDown = IsMouseButtonDown(MouseButton.Left);
+
+                CalculatorInput.SetInput(CurrentInput);
+                CalculatorInput.Update(mouseX, mouseY, mouseDown);
                 for (int i = 0; i < Buttons.Count; i++)
                 {
                     if (Buttons[i].Update(mouseX, mouseY, mouseDown))
                     {
-                        Console.WriteLine($"Button {i + 1} has been clicked");
-                        string text = Buttons[i].Text;
-                        if (text == "X")
-                        {
-                            if (CurrentInput.Length > 0)
-                            {
-                                CurrentInput = CurrentInput.Substring(0, CurrentInput.Length - 1);
-                            }
-                        }
-                        else if (text == "C")
-                        {
-                            CurrentInput = "";
-                        }
-                        else
-                        {
-                            CurrentInput += text;
-                        }
+                        HandleButton(Buttons[i].Text);
                     }
                 }
 
